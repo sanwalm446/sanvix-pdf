@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Sanvix Nastaliq";
+  src: url("/api/fonts/noto-nastaliq-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sanvix Nastaliq";
+  src: url("/api/fonts/noto-nastaliq-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sanvix Naskh";
+  src: url("/api/fonts/noto-naskh-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --font-display: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-urdu: "Jameel Noori Nastaleeq", "Sanvix Nastaliq", "Noto Nastaliq Urdu", "Sanvix Naskh", "Noto Naskh Arabic", serif;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.font-urdu {
+  font-family: var(--font-urdu);
+  line-height: 2;
+  letter-spacing: 0;
+}
+
+.font-urdu h1,
+.font-urdu h2,
+.font-urdu h3,
+.font-urdu h4,
+.font-urdu .font-display {
+  font-family: var(--font-urdu);
+  line-height: 1.95;
+  letter-spacing: 0;
+}
+
+.font-urdu p,
+.font-urdu li,
+.font-urdu label,
+.font-urdu td,
+.font-urdu th {
+  line-height: 2.05;
+  letter-spacing: 0;
+}
+
+.font-urdu .font-mono-tabular {
+  font-family: var(--font-mono);
+  line-height: 1.4;
+}
+
+/* Smooth focus visibility */
+*:focus-visible {
+  outline: 2px solid #be123c;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

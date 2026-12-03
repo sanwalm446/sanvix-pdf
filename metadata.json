@@ -1,0 +1,8 @@
+{
+  "name": "Sanvix PDF",
+  "description": "Complete PDF and Urdu document workspace to edit existing PDF text, convert PDF to Word and Word to PDF, merge, split, compress, and organize PDF pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,365 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidToolId(toolId) {
+      return toolId is string
+        && toolId.size() >= 3
+        && toolId.size() <= 64
+        && toolId in [
+          'pdf-to-word', 'word-to-pdf', 'pdf-to-excel', 'excel-to-pdf',
+          'pdf-to-pptx', 'pptx-to-pdf', 'edit-pdf', 'merge-pdf',
+          'split-pdf', 'compress-pdf', 'pdf-to-images', 'images-to-pdf',
+          'rotate-pdf', 'delete-pages', 'extract-pages', 'organize-pages',
+          'png-to-jpg', 'jpg-to-png', 'image-resize', 'passport-photo',
+          'image-compress', 'image-upscale', 'image-downscale',
+          'scan-to-pdf', 'repair-pdf', 'ocr-pdf', 'html-to-pdf',
+          'pdf-to-pdfa', 'add-page-numbers', 'add-watermark', 'crop-pdf',
+          'pdf-forms', 'unlock-pdf', 'protect-pdf', 'sign-pdf',
+          'redact-pdf', 'compare-pdf', 'ai-summarizer', 'translate-pdf',
+          'pdf-to-markdown'
+        ];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAuthorizedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'sanwalmalik2006@gmail.com'
+        ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'lastLoginAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && (request.auth.token.email == null || data.email.lower() == request.auth.token.email.lower())
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.photoURL is string
+        && data.photoURL.size() <= 1000
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidAnalyticsSummary(data) {
+      return data.keys().hasAll([
+          'totalUsers',
+          'totalSessions',
+          'totalToolRuns',
+          'successfulToolRuns',
+          'failedToolRuns',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalUsers',
+          'totalSessions',
+          'totalToolRuns',
+          'successfulToolRuns',
+          'failedToolRuns',
+          'updatedAt'
+        ])
+        && data.totalUsers is int && data.totalUsers >= 0
+        && data.totalSessions is int && data.totalSessions >= 0
+        && data.totalToolRuns is int && data.totalToolRuns >= 0
+        && data.successfulToolRuns is int && data.successfulToolRuns >= 0
+        && data.failedToolRuns is int && data.failedToolRuns >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSummaryDelta(next, prev) {
+      return next.totalUsers >= prev.totalUsers
+        && next.totalUsers <= prev.totalUsers + 1
+        && (
+          next.totalUsers == prev.totalUsers
+          || (
+            !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+        )
+        && next.totalSessions >= prev.totalSessions && next.totalSessions <= prev.totalSessions + 1
+        && next.totalToolRuns >= prev.totalToolRuns && next.totalToolRuns <= prev.totalToolRuns + 1
+        && next.successfulToolRuns >= prev.successfulToolRuns && next.successfulToolRuns <= prev.successfulToolRuns + 1
+        && next.failedToolRuns >= prev.failedToolRuns && next.failedToolRuns <= prev.failedToolRuns + 1;
+    }
+
+    function isValidAnalyticsDaily(data) {
+      return data.keys().hasAll([
+          'date',
+          'sessions',
+          'uniqueUsers',
+          'totalToolRuns',
+          'successfulToolRuns',
+          'failedToolRuns',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date',
+          'sessions',
+          'uniqueUsers',
+          'totalToolRuns',
+          'successfulToolRuns',
+          'failedToolRuns',
+          'updatedAt'
+        ])
+        && isValidDateKey(data.date)
+        && data.sessions is int && data.sessions >= 0
+        && data.uniqueUsers is int && data.uniqueUsers >= 0
+        && data.totalToolRuns is int && data.totalToolRuns >= 0
+        && data.successfulToolRuns is int && data.successfulToolRuns >= 0
+        && data.failedToolRuns is int && data.failedToolRuns >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyDelta(dateKey, next, prev) {
+      return next.sessions >= prev.sessions && next.sessions <= prev.sessions + 1
+        && next.uniqueUsers >= prev.uniqueUsers && next.uniqueUsers <= prev.uniqueUsers + 1
+        && (
+          next.uniqueUsers == prev.uniqueUsers
+          || (
+            !exists(/databases/$(database)/documents/daily_user_presence/$(dateKey + '_' + request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/daily_user_presence/$(dateKey + '_' + request.auth.uid))
+          )
+        )
+        && next.totalToolRuns >= prev.totalToolRuns && next.totalToolRuns <= prev.totalToolRuns + 1
+        && next.successfulToolRuns >= prev.successfulToolRuns && next.successfulToolRuns <= prev.successfulToolRuns + 1
+        && next.failedToolRuns >= prev.failedToolRuns && next.failedToolRuns <= prev.failedToolRuns + 1;
+    }
+
+    function isValidAnalyticsDailyTool(data) {
+      return data.keys().hasAll([
+          'date',
+          'toolId',
+          'totalRuns',
+          'successfulRuns',
+          'failedRuns',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date',
+          'toolId',
+          'totalRuns',
+          'successfulRuns',
+          'failedRuns',
+          'updatedAt'
+        ])
+        && isValidDateKey(data.date)
+        && isValidToolId(data.toolId)
+        && data.totalRuns is int && data.totalRuns >= 0
+        && data.successfulRuns is int && data.successfulRuns >= 0
+        && data.failedRuns is int && data.failedRuns >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyToolDelta(next, prev) {
+      return next.totalRuns >= prev.totalRuns && next.totalRuns <= prev.totalRuns + 1
+        && next.successfulRuns >= prev.successfulRuns && next.successfulRuns <= prev.successfulRuns + 1
+        && next.failedRuns >= prev.failedRuns && next.failedRuns <= prev.failedRuns + 1;
+    }
+
+    function isValidDailyPresence(data) {
+      return data.keys().hasAll(['uid', 'dateKey', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'dateKey', 'createdAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidDateKey(data.dateKey)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Strictly owner-only get; listing users is forbidden to prevent PII scraping
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time;
+
+      allow update: if isOwner(userId)
+        && resource != null
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastLoginAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'lastLoginAt']);
+
+      allow delete: if false;
+    }
+
+    match /analytics_summary/{summaryId} {
+      // Only authorized administrator emails may read global aggregated summary
+      allow get: if isAuthorizedAdmin() && summaryId == 'global';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && summaryId == 'global'
+        && isValidAnalyticsSummary(incoming())
+        && incoming().totalUsers <= 1
+        && incoming().totalSessions <= 1
+        && incoming().totalToolRuns <= 1
+        && incoming().successfulToolRuns <= 1
+        && incoming().failedToolRuns <= 1
+        && incoming().updatedAt == request.time
+        && (
+          incoming().totalUsers == 0
+          || exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        );
+
+      allow update: if isVerifiedUser()
+        && resource != null
+        && summaryId == 'global'
+        && isValidAnalyticsSummary(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalUsers',
+          'totalSessions',
+          'totalToolRuns',
+          'successfulToolRuns',
+          'failedToolRuns',
+          'updatedAt'
+        ])
+        && isValidSummaryDelta(incoming(), existing());
+
+      allow delete: if false;
+    }
+
+    match /analytics_daily/{dateKey} {
+      // Only authorized administrator emails may read or query daily aggregated rollups
+      allow get: if isAuthorizedAdmin() && isValidDateKey(dateKey);
+      allow list: if isAuthorizedAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(dateKey)
+        && isValidDateKey(dateKey)
+        && isValidAnalyticsDaily(incoming())
+        && incoming().date == dateKey
+        && incoming().sessions <= 1
+        && incoming().uniqueUsers <= 1
+        && incoming().totalToolRuns <= 1
+        && incoming().successfulToolRuns <= 1
+        && incoming().failedToolRuns <= 1
+        && incoming().updatedAt == request.time
+        && (
+          incoming().uniqueUsers == 0
+          || existsAfter(/databases/$(database)/documents/daily_user_presence/$(dateKey + '_' + request.auth.uid))
+        );
+
+      allow update: if isVerifiedUser()
+        && resource != null
+        && isValidId(dateKey)
+        && isValidDateKey(dateKey)
+        && isValidAnalyticsDaily(incoming())
+        && incoming().date == existing().date
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sessions',
+          'uniqueUsers',
+          'totalToolRuns',
+          'successfulToolRuns',
+          'failedToolRuns',
+          'updatedAt'
+        ])
+        && isValidDailyDelta(dateKey, incoming(), existing());
+
+      allow delete: if false;
+    }
+
+    match /analytics_daily_tools/{dailyToolId} {
+      // Only authorized administrator emails may read or query per-tool daily frequency counters
+      allow get: if isAuthorizedAdmin() && isValidId(dailyToolId);
+      allow list: if isAuthorizedAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(dailyToolId)
+        && isValidAnalyticsDailyTool(incoming())
+        && dailyToolId == (incoming().date + '__' + incoming().toolId)
+        && incoming().totalRuns == 1
+        && incoming().successfulRuns <= 1
+        && incoming().failedRuns <= 1
+        && (incoming().successfulRuns + incoming().failedRuns) == 1
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && resource != null
+        && isValidId(dailyToolId)
+        && isValidAnalyticsDailyTool(incoming())
+        && incoming().date == existing().date
+        && incoming().toolId == existing().toolId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalRuns',
+          'successfulRuns',
+          'failedRuns',
+          'updatedAt'
+        ])
+        && isValidDailyToolDelta(incoming(), existing());
+
+      allow delete: if false;
+    }
+
+    match /daily_user_presence/{presenceId} {
+      // Owner-only get for deduplicating daily active user count; listing is forbidden
+      allow get: if isVerifiedUser()
+        && isValidId(presenceId)
+        && presenceId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_' + request.auth.uid + '$');
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(presenceId)
+        && isValidDailyPresence(incoming())
+        && incoming().uid == request.auth.uid
+        && presenceId == (incoming().dateKey + '_' + request.auth.uid)
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+  }
+}

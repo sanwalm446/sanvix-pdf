@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Gmail user profile synchronized upon Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified Gmail address from Firebase Auth."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Google profile photo URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of first registration."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest sign-in."
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "createdAt", "lastLoginAt"]
+    },
+    "AnalyticsSummary": {
+      "title": "AnalyticsSummary",
+      "description": "Privacy-safe global aggregated counters for total users, sessions, and tool usage.",
+      "type": "object",
+      "properties": {
+        "totalUsers": {
+          "type": "integer",
+          "description": "Total distinct verified users registered in Sanvix PDF."
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Total browser sessions recorded across all days."
+        },
+        "totalToolRuns": {
+          "type": "integer",
+          "description": "Total tool executions across all 40 tools."
+        },
+        "successfulToolRuns": {
+          "type": "integer",
+          "description": "Total successful tool executions."
+        },
+        "failedToolRuns": {
+          "type": "integer",
+          "description": "Total failed tool executions."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "totalUsers",
+        "totalSessions",
+        "totalToolRuns",
+        "successfulToolRuns",
+        "failedToolRuns",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsDaily": {
+      "title": "AnalyticsDaily",
+      "description": "Privacy-safe daily aggregated session and tool-run metrics keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "UTC calendar date in YYYY-MM-DD format."
+        },
+        "sessions": {
+          "type": "integer",
+          "description": "Browser sessions started on this UTC date."
+        },
+        "uniqueUsers": {
+          "type": "integer",
+          "description": "Distinct verified users active on this UTC date."
+        },
+        "totalToolRuns": {
+          "type": "integer",
+          "description": "Total tool executions on this UTC date."
+        },
+        "successfulToolRuns": {
+          "type": "integer",
+          "description": "Successful tool executions on this UTC date."
+        },
+        "failedToolRuns": {
+          "type": "integer",
+          "description": "Failed tool executions on this UTC date."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest daily update."
+        }
+      },
+      "required": [
+        "date",
+        "sessions",
+        "uniqueUsers",
+        "totalToolRuns",
+        "successfulToolRuns",
+        "failedToolRuns",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsDailyTool": {
+      "title": "AnalyticsDailyTool",
+      "description": "Privacy-safe daily per-tool usage frequency counters keyed by {YYYY-MM-DD}__{toolId}.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "UTC calendar date (YYYY-MM-DD)."
+        },
+        "toolId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Sanvix PDF ToolId from toolsCatalog."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total tool executions on this date."
+        },
+        "successfulRuns": {
+          "type": "integer",
+          "description": "Successful tool executions on this date."
+        },
+        "failedRuns": {
+          "type": "integer",
+          "description": "Failed tool executions on this date."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["date", "toolId", "totalRuns", "successfulRuns", "failedRuns", "updatedAt"]
+    },
+    "DailyUserPresence": {
+      "title": "DailyUserPresence",
+      "description": "Per-user daily presence marker preventing duplicate daily unique-user increments.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the signed-in user."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "UTC calendar date (YYYY-MM-DD)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when presence was first recorded for the day."
+        }
+      },
+      "required": ["uid", "dateKey", "createdAt"]
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Startup Firestore connectivity probe document.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": ["ok"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile documents keyed by Firebase Auth UID."
+    },
+    "/analytics_summary/{summaryId}": {
+      "schema": { "$ref": "#/entities/AnalyticsSummary" },
+      "description": "Aggregated privacy-safe global analytics summary document (global), readable only by authorized admin emails."
+    },
+    "/analytics_daily/{dateKey}": {
+      "schema": { "$ref": "#/entities/AnalyticsDaily" },
+      "description": "Aggregated privacy-safe daily analytics rollups keyed by YYYY-MM-DD, readable only by authorized admin emails."
+    },
+    "/analytics_daily_tools/{dailyToolId}": {
+      "schema": { "$ref": "#/entities/AnalyticsDailyTool" },
+      "description": "Aggregated privacy-safe daily per-tool usage counters keyed by {YYYY-MM-DD}__{toolId}, readable only by authorized admin emails."
+    },
+    "/daily_user_presence/{presenceId}": {
+      "schema": { "$ref": "#/entities/DailyUserPresence" },
+      "description": "Owner-only daily presence markers keyed by {YYYY-MM-DD}_{uid} for deduplicating unique daily user counts."
+    },
+    "/test/connection": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Read-only connection verification path checked at client startup."
+    }
+  }
+}
